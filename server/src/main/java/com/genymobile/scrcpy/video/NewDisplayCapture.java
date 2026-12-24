@@ -77,6 +77,9 @@ public class NewDisplayCapture extends SurfaceCapture {
 
     private int dpi;
 
+    // Desk mode: pokes the virtual display's power group so it stays awake while the phone is locked
+    private Thread keepAliveThread;
+
     public NewDisplayCapture(VirtualDisplayListener vdListener, Options options) {
         this.vdListener = vdListener;
         this.newDisplay = options.getNewDisplay();
@@ -251,8 +254,7 @@ public class NewDisplayCapture extends SurfaceCapture {
                         | VIRTUAL_DISPLAY_FLAG_ALWAYS_UNLOCKED
                         | VIRTUAL_DISPLAY_FLAG_TOUCH_FEEDBACK_DISABLED;
                 if (Build.VERSION.SDK_INT >= AndroidVersions.API_34_ANDROID_14) {
-                    flags |= VIRTUAL_DISPLAY_FLAG_OWN_FOCUS
-                            | VIRTUAL_DISPLAY_FLAG_DEVICE_DISPLAY_GROUP;
+                    flags |= VIRTUAL_DISPLAY_FLAG_OWN_FOCUS;
                 }
             }
             VirtualDisplay vd = ServiceManager.getDisplayManager()
@@ -260,6 +262,7 @@ public class NewDisplayCapture extends SurfaceCapture {
             setCurrentVirtualDisplay(vd); // used for client resize
             int virtualDisplayId = vd.getDisplay().getDisplayId();
             Ln.i("New display: " + displaySize.getWidth() + "x" + displaySize.getHeight() + "/" + dpi + " (id=" + virtualDisplayId + ")");
+            keepAliveThread = startKeepAlive(virtualDisplayId);
 
             if (displayImePolicy != -1) {
                 ServiceManager.getWindowManager().setDisplayImePolicy(virtualDisplayId, displayImePolicy);
@@ -284,6 +287,36 @@ public class NewDisplayCapture extends SurfaceCapture {
         } catch (Exception e) {
             Ln.e("Could not create display", e);
             throw new AssertionError("Could not create display");
+        }
+    }
+
+    private static Thread startKeepAlive(int displayId) {
+        // The display has its own power group (no DEVICE_DISPLAY_GROUP flag). While the keyguard shows, that group sleeps after ~10 s
+        // without user activity. The shell user holds DEVICE_POWER, so it can report activity for this display every 4 s.
+        Thread thread = new Thread(() -> {
+            while (!Thread.currentThread().isInterrupted()) {
+                try {
+                    ServiceManager.getPowerManager().userActivity(displayId);
+                } catch (RuntimeException e) {
+                    Ln.w("Desk mode keep-alive failed for display " + displayId + ", stopping", e);
+                    return;
+                }
+                try {
+                    Thread.sleep(4000);
+                } catch (InterruptedException e) {
+                    return;
+                }
+            }
+        }, "vd-keepalive");
+        thread.setDaemon(true);
+        thread.start();
+        return thread;
+    }
+
+    private void stopKeepAlive() {
+        if (keepAliveThread != null) {
+            keepAliveThread.interrupt();
+            keepAliveThread = null;
         }
     }
 
@@ -318,6 +351,7 @@ public class NewDisplayCapture extends SurfaceCapture {
 
     @Override
     public void release() {
+        stopKeepAlive();
         displayMonitor.stopAndRelease();
 
         if (debouncer != null) {
