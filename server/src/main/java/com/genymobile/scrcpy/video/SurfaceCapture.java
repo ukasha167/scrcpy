@@ -52,6 +52,13 @@ public abstract class SurfaceCapture {
     }
 
     /**
+     * Called after {@link #stop()} when the capture will not start again soon.
+     */
+    public void pause() {
+        // Do nothing by default
+    }
+
+    /**
      * Return the video size
      *
      * @return the video size

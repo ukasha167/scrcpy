@@ -34,8 +34,13 @@ public final class ControlMessage {
     public static final int TYPE_SET_VIDEO_BIT_RATE = 124;
     // Not in upstream scrcpy: send a key frame soon, without a new encoder if possible. No payload.
     public static final int TYPE_REQUEST_KEY_FRAME = 125;
+    // Not in upstream scrcpy: say what not to send, while the display lives on. 1 byte, the sum of the PAUSE_ values, 0 for nothing.
+    public static final int TYPE_SET_CAPTURE_PAUSED = 126;
     // Not in upstream scrcpy: the client is still there. No payload.
     public static final int TYPE_HEARTBEAT = 127;
+
+    public static final int PAUSE_VIDEO = 1;
+    public static final int PAUSE_AUDIO = 1 << 1;
 
     public static final long SEQUENCE_INVALID = 0;
 
@@ -67,6 +72,7 @@ public final class ControlMessage {
     private int width;
     private int height;
     private int bitRate;
+    private int paused; // PAUSE_*
 
     private ControlMessage() {
     }
@@ -202,6 +208,13 @@ public final class ControlMessage {
         return msg;
     }
 
+    public static ControlMessage createSetCapturePaused(int paused) {
+        ControlMessage msg = new ControlMessage();
+        msg.type = TYPE_SET_CAPTURE_PAUSED;
+        msg.paused = paused;
+        return msg;
+    }
+
     public static ControlMessage createScanFile(String path) {
         ControlMessage msg = new ControlMessage();
         msg.type = TYPE_SCAN_FILE;
@@ -303,5 +316,9 @@ public final class ControlMessage {
 
     public int getBitRate() {
         return bitRate;
+    }
+
+    public int getPaused() {
+        return paused;
     }
 }

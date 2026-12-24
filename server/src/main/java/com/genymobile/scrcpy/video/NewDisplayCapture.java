@@ -18,7 +18,9 @@ import com.genymobile.scrcpy.util.AffineMatrix;
 import com.genymobile.scrcpy.util.Ln;
 import com.genymobile.scrcpy.wrappers.ServiceManager;
 
+import android.annotation.TargetApi;
 import android.graphics.Rect;
+import android.graphics.SurfaceTexture;
 import android.hardware.display.VirtualDisplay;
 import android.os.Build;
 import android.view.Surface;
@@ -68,6 +70,8 @@ public class NewDisplayCapture extends SurfaceCapture {
     private VideoConstraints videoConstraints;
 
     private VirtualDisplay virtualDisplay;
+    private SurfaceTexture pauseTexture;
+    private Surface pauseSurface;
     private Size videoSize;
     private Size displaySize; // the logical size of the display (including rotation)
     private Size physicalSize; // the physical size of the display (without rotation)
@@ -334,6 +338,7 @@ public class NewDisplayCapture extends SurfaceCapture {
             startNew(surface);
         } else {
             virtualDisplay.setSurface(surface);
+            releasePauseSurface();
         }
 
         if (vdListener != null) {
@@ -347,6 +352,32 @@ public class NewDisplayCapture extends SurfaceCapture {
         if (glRunner != null) {
             glRunner.stopAndRelease();
             glRunner = null;
+        }
+    }
+
+    /**
+     * Give the display a small surface that nobody reads.
+     * <p>
+     * Without a surface, Android turns the display off and stops its apps. With the released surface of the encoder, SurfaceFlinger logs
+     * errors for each frame.
+     */
+    @TargetApi(AndroidVersions.API_26_ANDROID_8_0)
+    @Override
+    public void pause() {
+        if (pauseSurface == null) {
+            pauseTexture = new SurfaceTexture(false);
+            pauseTexture.setDefaultBufferSize(16, 16);
+            pauseSurface = new Surface(pauseTexture);
+        }
+        virtualDisplay.setSurface(pauseSurface);
+    }
+
+    private void releasePauseSurface() {
+        if (pauseSurface != null) {
+            pauseSurface.release();
+            pauseTexture.release();
+            pauseSurface = null;
+            pauseTexture = null;
         }
     }
 
@@ -366,6 +397,7 @@ public class NewDisplayCapture extends SurfaceCapture {
                 setCurrentVirtualDisplay(null);
             }
         }
+        releasePauseSurface();
     }
 
     @Override

@@ -71,6 +71,8 @@ public class ControlMessageReader {
                 return parseScanFile();
             case ControlMessage.TYPE_SET_VIDEO_BIT_RATE:
                 return parseSetVideoBitRate();
+            case ControlMessage.TYPE_SET_CAPTURE_PAUSED:
+                return parseSetCapturePaused();
             default:
                 throw new ControlProtocolException("Unknown event type: " + type);
         }
@@ -196,6 +198,11 @@ public class ControlMessageReader {
         long bitRate = dis.readInt() & 0xffffffffL; // unsigned
         bitRate = Math.max(MIN_VIDEO_BIT_RATE, Math.min(bitRate, MAX_VIDEO_BIT_RATE));
         return ControlMessage.createSetVideoBitRate((int) bitRate);
+    }
+
+    private ControlMessage parseSetCapturePaused() throws IOException {
+        int paused = dis.readUnsignedByte();
+        return ControlMessage.createSetCapturePaused(paused);
     }
 
     private ControlMessage parseScanFile() throws IOException {

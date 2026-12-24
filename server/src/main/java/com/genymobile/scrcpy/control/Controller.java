@@ -4,6 +4,7 @@ import com.genymobile.scrcpy.AndroidVersions;
 import com.genymobile.scrcpy.AsyncProcessor;
 import com.genymobile.scrcpy.CleanUp;
 import com.genymobile.scrcpy.Options;
+import com.genymobile.scrcpy.audio.AudioPause;
 import com.genymobile.scrcpy.device.Device;
 import com.genymobile.scrcpy.display.DisplayInfo;
 import com.genymobile.scrcpy.model.DeviceApp;
@@ -115,6 +116,9 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
     // Used for resetting video encoding on RESET_VIDEO message or for sending camera controls
     private SurfaceCapture surfaceCapture;
 
+    // Used for SET_CAPTURE_PAUSED, null if there is no audio
+    private AudioPause audioPause;
+
     public Controller(ControlChannel controlChannel, CleanUp cleanUp, Options options) {
         this.camera = options.getVideoSource() == VideoSource.CAMERA;
         this.controlChannel = controlChannel;
@@ -213,6 +217,10 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
 
     public void setSurfaceCapture(SurfaceCapture surfaceCapture) {
         this.surfaceCapture = surfaceCapture;
+    }
+
+    public void setAudioPause(AudioPause audioPause) {
+        this.audioPause = audioPause;
     }
 
     private UhidManager getUhidManager() {
@@ -380,6 +388,9 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
                 if (surfaceCapture != null) {
                     surfaceCapture.getCaptureControl().requestKeyFrame();
                 }
+                return true;
+            case ControlMessage.TYPE_SET_CAPTURE_PAUSED:
+                setCapturePaused(msg.getPaused());
                 return true;
             case ControlMessage.TYPE_SET_VIDEO_BIT_RATE:
                 if (surfaceCapture != null) {
@@ -923,6 +934,15 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
         if (surfaceCapture != null) {
             Ln.i("Video capture reset");
             surfaceCapture.getCaptureControl().reset(CaptureControl.RESET_REASON_CLIENT_RESET);
+        }
+    }
+
+    private void setCapturePaused(int paused) {
+        if (surfaceCapture != null) {
+            surfaceCapture.getCaptureControl().setPaused((paused & ControlMessage.PAUSE_VIDEO) != 0);
+        }
+        if (audioPause != null) {
+            audioPause.set((paused & ControlMessage.PAUSE_AUDIO) != 0);
         }
     }
 

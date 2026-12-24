@@ -17,4 +17,11 @@ public interface AudioCapture {
      * @return the number of bytes actually read.
      */
     int read(ByteBuffer outDirectBuffer, MediaCodec.BufferInfo outBufferInfo);
+
+    /**
+     * Discard the audio which has been captured but not read.
+     *
+     * @param directBuffer A buffer for {@link AudioConfig#MAX_READ_SIZE} samples, to be overwritten
+     */
+    void skip(ByteBuffer directBuffer);
 }

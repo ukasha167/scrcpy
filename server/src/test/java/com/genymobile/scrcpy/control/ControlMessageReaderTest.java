@@ -544,6 +544,20 @@ public class ControlMessageReaderTest {
     }
 
     @Test
+    public void testParseSetCapturePaused() throws IOException {
+        ByteArrayInputStream bis = new ByteArrayInputStream(new byte[] {
+                ControlMessage.TYPE_SET_CAPTURE_PAUSED, 3, ControlMessage.TYPE_SET_CAPTURE_PAUSED, 0});
+        ControlMessageReader reader = new ControlMessageReader(bis);
+        ControlMessage event = reader.read();
+        Assert.assertEquals(ControlMessage.TYPE_SET_CAPTURE_PAUSED, event.getType());
+        Assert.assertEquals(ControlMessage.PAUSE_VIDEO | ControlMessage.PAUSE_AUDIO, event.getPaused());
+        event = reader.read();
+        Assert.assertEquals(ControlMessage.TYPE_SET_CAPTURE_PAUSED, event.getType());
+        Assert.assertEquals(0, event.getPaused());
+        Assert.assertEquals(-1, bis.read()); // EOS
+    }
+
+    @Test
     public void testMultiEvents() throws IOException {
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
         DataOutputStream dos = new DataOutputStream(bos);

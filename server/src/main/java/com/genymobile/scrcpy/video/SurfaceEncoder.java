@@ -107,8 +107,14 @@ public class SurfaceEncoder implements AsyncProcessor {
             streamer.writeVideoHeader();
 
             int retainedResetReasons = 0;
+            boolean displayCreated = false; // starting the first capture creates it, even while paused
 
             do {
+                if (displayCreated && captureControl.isPaused()) {
+                    capture.pause();
+                    captureControl.awaitUnpaused();
+                }
+
                 int resetReasons = captureControl.consumeReset();
                 if ((resetReasons & CaptureControl.RESET_REASON_TERMINATED) != 0) {
                     break;
@@ -135,6 +141,7 @@ public class SurfaceEncoder implements AsyncProcessor {
 
                     capture.start(surface);
                     captureStarted = true;
+                    displayCreated = true;
 
                     mediaCodec.start();
                     mediaCodecStarted = true;
@@ -145,13 +152,13 @@ public class SurfaceEncoder implements AsyncProcessor {
                     if (stopped.get()) {
                         alive = false;
                     } else {
-                        if (!captureControl.isResetRequested()) {
+                        if (!captureControl.isInterrupted()) {
                             // The reset is due to a resize initiated by the client
                             boolean isClientResize = (resetReasons & CaptureControl.RESET_REASON_CLIENT_RESIZED) != 0
                                     && (resetReasons & CaptureControl.RESET_REASON_DISPLAY_PROPERTIES_CHANGED) == 0;
                             streamer.writeSessionMeta(size.getWidth(), size.getHeight(), isClientResize);
 
-                            // If a reset is requested during encode(), it will interrupt the encoding by an EOS
+                            // If a reset or a pause is requested during encode(), it will interrupt the encoding by an EOS
                             encode(mediaCodec, streamer);
                         }
 
@@ -188,6 +195,9 @@ public class SurfaceEncoder implements AsyncProcessor {
                     }
                 }
             } while (alive);
+        } catch (InterruptedException e) {
+            // Nothing interrupts this thread
+            throw new AssertionError(e);
         } finally {
             mediaCodec.release();
             if (captureInitialized) {

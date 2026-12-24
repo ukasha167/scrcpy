@@ -51,6 +51,7 @@ public final class AudioEncoder implements AsyncProcessor {
 
     private final AudioCapture capture;
     private final Streamer streamer;
+    private final AudioPause pause;
     private final int bitRate;
     private final List<CodecOption> codecOptions;
     private final String encoderName;
@@ -72,9 +73,10 @@ public final class AudioEncoder implements AsyncProcessor {
     private boolean ended;
     private boolean failed;
 
-    public AudioEncoder(AudioCapture capture, Streamer streamer, Options options) {
+    public AudioEncoder(AudioCapture capture, Streamer streamer, AudioPause pause, Options options) {
         this.capture = capture;
         this.streamer = streamer;
+        this.pause = pause;
         this.bitRate = options.getAudioBitRate();
         this.codecOptions = options.getAudioCodecOptions();
         this.encoderName = options.getAudioEncoder();
@@ -106,6 +108,9 @@ public final class AudioEncoder implements AsyncProcessor {
         while (!Thread.currentThread().isInterrupted()) {
             InputTask task = inputTasks.take();
             ByteBuffer buffer = mediaCodec.getInputBuffer(task.index);
+            if (pause.await()) {
+                capture.skip(buffer);
+            }
             int r = capture.read(buffer, bufferInfo);
             if (r <= 0) {
                 throw new IOException("Could not read audio: " + r);

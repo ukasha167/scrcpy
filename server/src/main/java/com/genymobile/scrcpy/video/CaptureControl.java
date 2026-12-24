@@ -14,6 +14,7 @@ public class CaptureControl {
     public static final int RESET_REASON_CLIENT_RESIZED = 1 << 3;
 
     private int reset = 0;
+    private boolean paused;
 
     // Requested by the client while running (0 = never)
     private int videoBitRate;
@@ -26,8 +27,11 @@ public class CaptureControl {
     // Current instance of MediaCodec to "interrupt" on reset
     private MediaCodec runningMediaCodec;
 
-    public synchronized boolean isResetRequested() {
-        return reset != 0;
+    /**
+     * Indicate if the encoder must not run now.
+     */
+    public synchronized boolean isInterrupted() {
+        return paused || reset != 0;
     }
 
     public synchronized int consumeReset() {
@@ -39,6 +43,38 @@ public class CaptureControl {
     public synchronized void reset(int reason) {
         assert reason != 0;
         reset |= reason;
+        notifyAll(); // for awaitUnpaused()
+        interrupt();
+    }
+
+    /**
+     * Stop the encoder until the client wants the video again. The next encoder starts with a config packet and a key frame.
+     */
+    public synchronized void setPaused(boolean paused) {
+        if (paused != this.paused) {
+            this.paused = paused;
+            if (paused) {
+                interrupt();
+            } else {
+                notifyAll();
+            }
+        }
+    }
+
+    public synchronized boolean isPaused() {
+        return paused;
+    }
+
+    /**
+     * Block while the capture is paused, but not once it is terminated.
+     */
+    public synchronized void awaitUnpaused() throws InterruptedException {
+        while (paused && (reset & RESET_REASON_TERMINATED) == 0) {
+            wait();
+        }
+    }
+
+    private void interrupt() {
         if (runningMediaCodec != null) {
             try {
                 runningMediaCodec.signalEndOfInputStream();

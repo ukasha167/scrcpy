@@ -15,6 +15,8 @@ public class AudioRecordReader {
     private static final long ONE_SAMPLE_US =
             (1000000 + AudioConfig.SAMPLE_RATE - 1) / AudioConfig.SAMPLE_RATE; // 1 sample in microseconds (used for fixing PTS)
 
+    private static final long SKIP_DURATION_NS = 50_000_000; // more than the duration of two blocks
+
     private final AudioRecord recorder;
 
     private final AudioTimestamp timestamp = new AudioTimestamp();
@@ -24,6 +26,15 @@ public class AudioRecordReader {
 
     public AudioRecordReader(AudioRecord recorder) {
         this.recorder = recorder;
+    }
+
+    public void skip(ByteBuffer directBuffer) {
+        // Once the full buffer of the recorder is read, the system adds what it still held (about 150 ms) with the next block
+        long end = System.nanoTime() + SKIP_DURATION_NS;
+        int r;
+        do {
+            r = recorder.read(directBuffer, AudioConfig.MAX_READ_SIZE);
+        } while (r > 0 && System.nanoTime() < end); // the next read() reports an error
     }
 
     @TargetApi(AndroidVersions.API_24_ANDROID_7_0)

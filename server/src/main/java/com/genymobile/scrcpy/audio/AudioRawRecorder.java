@@ -16,12 +16,14 @@ public final class AudioRawRecorder implements AsyncProcessor {
 
     private final AudioCapture capture;
     private final Streamer streamer;
+    private final AudioPause pause;
 
     private Thread thread;
 
-    public AudioRawRecorder(AudioCapture capture, Streamer streamer) {
+    public AudioRawRecorder(AudioCapture capture, Streamer streamer, AudioPause pause) {
         this.capture = capture;
         this.streamer = streamer;
+        this.pause = pause;
     }
 
     private void record() throws IOException, AudioCaptureException {
@@ -46,6 +48,9 @@ public final class AudioRawRecorder implements AsyncProcessor {
 
             streamer.writeAudioHeader();
             while (!Thread.currentThread().isInterrupted()) {
+                if (pause.await()) {
+                    capture.skip(buffer);
+                }
                 buffer.position(0);
                 int r = capture.read(buffer, bufferInfo);
                 if (r < 0) {
@@ -55,6 +60,8 @@ public final class AudioRawRecorder implements AsyncProcessor {
 
                 streamer.writePacket(buffer, bufferInfo);
             }
+        } catch (InterruptedException e) {
+            // Stopped while paused
         } catch (IOException e) {
             // Broken pipe is expected on close, because the socket is closed by the client
             if (!IO.isBrokenPipe(e)) {
