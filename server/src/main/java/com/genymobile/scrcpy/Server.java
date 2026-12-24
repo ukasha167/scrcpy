@@ -15,6 +15,7 @@ import com.genymobile.scrcpy.device.Streamer;
 import com.genymobile.scrcpy.model.ConfigurationException;
 import com.genymobile.scrcpy.model.NewDisplay;
 import com.genymobile.scrcpy.opengl.OpenGLRunner;
+import com.genymobile.scrcpy.util.AppIcons;
 import com.genymobile.scrcpy.util.Ln;
 import com.genymobile.scrcpy.util.LogUtils;
 import com.genymobile.scrcpy.video.CameraCapture;
@@ -263,6 +264,9 @@ public final class Server {
                 Workarounds.apply();
                 Ln.i("Processing Android apps... (this may take some time)");
                 Ln.print(LogUtils.buildAppListMessage());
+                if (options.getAppIconsDir() != null) {
+                    AppIcons.write(options.getAppIconsDir());
+                }
             }
             // Just print the requested data, do not mirror
             return;

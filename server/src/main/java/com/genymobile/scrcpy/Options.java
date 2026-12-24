@@ -82,6 +82,7 @@ public class Options {
     private boolean listCameras;
     private boolean listCameraSizes;
     private boolean listApps;
+    private String appIconsDir; // with list_apps: also write each app's icon as <dir>/<package>.png
 
     // Options not used by the scrcpy client, but useful to use scrcpy-server directly
     private boolean sendDeviceMeta = true; // send device name and size
@@ -313,6 +314,10 @@ public class Options {
         return listApps;
     }
 
+    public String getAppIconsDir() {
+        return appIconsDir;
+    }
+
     public boolean getSendDeviceMeta() {
         return sendDeviceMeta;
     }
@@ -492,6 +497,9 @@ public class Options {
                     break;
                 case "list_apps":
                     options.listApps = Boolean.parseBoolean(value);
+                    break;
+                case "app_icons_dir":
+                    options.appIconsDir = value;
                     break;
                 case "camera_id":
                     if (!value.isEmpty()) {
