@@ -513,6 +513,28 @@ public class ControlMessageReaderTest {
         Assert.assertEquals(-1, bis.read()); // EOS
     }
 
+    private static ControlMessage readVideoBitRate(int bitRate) throws IOException {
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        DataOutputStream dos = new DataOutputStream(bos);
+        dos.writeByte(ControlMessage.TYPE_SET_VIDEO_BIT_RATE);
+        dos.writeInt(bitRate);
+        ByteArrayInputStream bis = new ByteArrayInputStream(bos.toByteArray());
+        ControlMessage event = new ControlMessageReader(bis).read();
+        Assert.assertEquals(-1, bis.read()); // EOS
+        return event;
+    }
+
+    @Test
+    public void testParseSetVideoBitRate() throws IOException {
+        ControlMessage event = readVideoBitRate(8_000_000);
+        Assert.assertEquals(ControlMessage.TYPE_SET_VIDEO_BIT_RATE, event.getType());
+        Assert.assertEquals(8_000_000, event.getBitRate());
+
+        Assert.assertEquals(1_000_000, readVideoBitRate(0).getBitRate());
+        Assert.assertEquals(50_000_000, readVideoBitRate(50_000_001).getBitRate());
+        Assert.assertEquals(50_000_000, readVideoBitRate(-1).getBitRate()); // unsigned
+    }
+
     @Test
     public void testMultiEvents() throws IOException {
         ByteArrayOutputStream bos = new ByteArrayOutputStream();

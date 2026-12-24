@@ -123,6 +123,7 @@ public class SurfaceEncoder implements AsyncProcessor {
 
                 format.setInteger(MediaFormat.KEY_WIDTH, size.getWidth());
                 format.setInteger(MediaFormat.KEY_HEIGHT, size.getHeight());
+                captureControl.configureVideoBitRate(format);
 
                 Surface surface = null;
                 boolean mediaCodecStarted = false;

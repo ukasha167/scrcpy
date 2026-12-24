@@ -30,6 +30,8 @@ public final class ControlMessage {
     public static final int TYPE_CAMERA_ZOOM_OUT = 20;
     public static final int TYPE_RESIZE_DISPLAY = 21;
     public static final int TYPE_SCAN_FILE = 22;
+    // Not in upstream scrcpy: change the bit rate of the running video encoder. u32, bits per second.
+    public static final int TYPE_SET_VIDEO_BIT_RATE = 124;
     // Not in upstream scrcpy: the client is still there. No payload.
     public static final int TYPE_HEARTBEAT = 127;
 
@@ -62,6 +64,7 @@ public final class ControlMessage {
     private int productId;
     private int width;
     private int height;
+    private int bitRate;
 
     private ControlMessage() {
     }
@@ -190,6 +193,13 @@ public final class ControlMessage {
         return msg;
     }
 
+    public static ControlMessage createSetVideoBitRate(int bitRate) {
+        ControlMessage msg = new ControlMessage();
+        msg.type = TYPE_SET_VIDEO_BIT_RATE;
+        msg.bitRate = bitRate;
+        return msg;
+    }
+
     public static ControlMessage createScanFile(String path) {
         ControlMessage msg = new ControlMessage();
         msg.type = TYPE_SCAN_FILE;
@@ -287,5 +297,9 @@ public final class ControlMessage {
 
     public int getHeight() {
         return height;
+    }
+
+    public int getBitRate() {
+        return bitRate;
     }
 }

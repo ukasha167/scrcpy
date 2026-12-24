@@ -11,6 +11,9 @@ import java.nio.charset.StandardCharsets;
 
 public class ControlMessageReader {
 
+    private static final int MIN_VIDEO_BIT_RATE = 1_000_000;
+    private static final int MAX_VIDEO_BIT_RATE = 50_000_000;
+
     private static final int MESSAGE_MAX_SIZE = 1 << 18; // 256k
 
     public static final int CLIPBOARD_TEXT_MAX_LENGTH = MESSAGE_MAX_SIZE - 14; // type: 1 byte; sequence: 8 bytes; paste flag: 1 byte; length: 4 bytes
@@ -65,6 +68,8 @@ public class ControlMessageReader {
                 return parseResizeDisplay();
             case ControlMessage.TYPE_SCAN_FILE:
                 return parseScanFile();
+            case ControlMessage.TYPE_SET_VIDEO_BIT_RATE:
+                return parseSetVideoBitRate();
             default:
                 throw new ControlProtocolException("Unknown event type: " + type);
         }
@@ -184,6 +189,12 @@ public class ControlMessageReader {
         int width = dis.readUnsignedShort();
         int height = dis.readUnsignedShort();
         return ControlMessage.createResizeDisplay(width, height);
+    }
+
+    private ControlMessage parseSetVideoBitRate() throws IOException {
+        long bitRate = dis.readInt() & 0xffffffffL; // unsigned
+        bitRate = Math.max(MIN_VIDEO_BIT_RATE, Math.min(bitRate, MAX_VIDEO_BIT_RATE));
+        return ControlMessage.createSetVideoBitRate((int) bitRate);
     }
 
     private ControlMessage parseScanFile() throws IOException {
