@@ -218,6 +218,22 @@ public final class DisplayManager {
     }
 
     public DisplayListenerHandle registerDisplayListener(DisplayListener listener, Handler handler) {
+        return registerDisplayListener(listener, handler, EVENT_FLAG_DISPLAY_CHANGED);
+    }
+
+    /** Call the listener whenever a display turns on or off. */
+    public DisplayListenerHandle registerDisplayStateListener(DisplayListener listener, Handler handler) {
+        long eventFlag;
+        try {
+            // Android 16 gave this change an event of its own, and Android 17 gave the events other numbers
+            eventFlag = manager.getClass().getField("INTERNAL_EVENT_FLAG_DISPLAY_STATE").getLong(null);
+        } catch (ReflectiveOperationException e) {
+            eventFlag = EVENT_FLAG_DISPLAY_CHANGED;
+        }
+        return registerDisplayListener(listener, handler, eventFlag);
+    }
+
+    private DisplayListenerHandle registerDisplayListener(DisplayListener listener, Handler handler, long eventFlags) {
         try {
             Class<?> displayListenerClass = Class.forName("android.hardware.display.DisplayManager$DisplayListener");
             Object displayListenerProxy = Proxy.newProxyInstance(
@@ -235,12 +251,12 @@ public final class DisplayManager {
             try {
                 manager.getClass()
                         .getMethod("registerDisplayListener", displayListenerClass, Handler.class, long.class, String.class)
-                        .invoke(manager, displayListenerProxy, handler, EVENT_FLAG_DISPLAY_CHANGED, FakeContext.PACKAGE_NAME);
+                        .invoke(manager, displayListenerProxy, handler, eventFlags, FakeContext.PACKAGE_NAME);
             } catch (NoSuchMethodException e) {
                 try {
                     manager.getClass()
                             .getMethod("registerDisplayListener", displayListenerClass, Handler.class, long.class)
-                            .invoke(manager, displayListenerProxy, handler, EVENT_FLAG_DISPLAY_CHANGED);
+                            .invoke(manager, displayListenerProxy, handler, eventFlags);
                 } catch (NoSuchMethodException e2) {
                     manager.getClass()
                             .getMethod("registerDisplayListener", displayListenerClass, Handler.class)

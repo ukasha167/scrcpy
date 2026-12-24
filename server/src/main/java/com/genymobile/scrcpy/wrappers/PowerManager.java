@@ -1,21 +1,29 @@
 package com.genymobile.scrcpy.wrappers;
 
 import com.genymobile.scrcpy.AndroidVersions;
+import com.genymobile.scrcpy.util.IO;
 import com.genymobile.scrcpy.util.Ln;
 
+import android.annotation.TargetApi;
 import android.os.Build;
 import android.os.IInterface;
+import android.os.ParcelFileDescriptor;
+import android.os.RemoteException;
 import android.os.SystemClock;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.lang.reflect.Method;
 
 public final class PowerManager {
 
     private static final int USER_ACTIVITY_EVENT_OTHER = 0;
+    private static final int GO_TO_SLEEP_REASON_APPLICATION = 0;
 
     private final IInterface manager;
     private Method isScreenOnMethod;
     private Method userActivityMethod;
+    private Method goToSleepMethod;
 
     static PowerManager create() {
         IInterface manager = ServiceManager.getService("power", "android.os.IPowerManager");
@@ -48,6 +56,36 @@ public final class PowerManager {
         } catch (ReflectiveOperationException e) {
             Ln.e("Could not invoke method", e);
             return false;
+        }
+    }
+
+    private Method getGoToSleepMethod() throws NoSuchMethodException {
+        if (goToSleepMethod == null) {
+            // goToSleepWithDisplayId(int displayId, long time, int reason, int flags);
+            goToSleepMethod = manager.getClass().getMethod("goToSleepWithDisplayId", int.class, long.class, int.class, int.class);
+        }
+        return goToSleepMethod;
+    }
+
+    /** The displays which do not share the power group of this one stay on. */
+    @TargetApi(AndroidVersions.API_35_ANDROID_15)
+    public void goToSleep(int displayId) {
+        try {
+            getGoToSleepMethod().invoke(manager, displayId, SystemClock.uptimeMillis(), GO_TO_SLEEP_REASON_APPLICATION, 0);
+        } catch (ReflectiveOperationException e) {
+            Ln.e("Could not invoke method", e);
+        }
+    }
+
+    /** What "dumpsys power" prints. */
+    public String dump() throws IOException, RemoteException {
+        ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();
+        try (InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(pipe[0])) {
+            try (ParcelFileDescriptor output = pipe[1]) {
+                // The service writes while this thread reads: the pipe may be smaller than the text
+                manager.asBinder().dumpAsync(output.getFileDescriptor(), new String[0]);
+            }
+            return IO.toString(input);
         }
     }
 

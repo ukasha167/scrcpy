@@ -85,6 +85,7 @@ public class NewDisplayCapture extends SurfaceCapture {
 
     // Desk mode: pokes the virtual display's power group so it stays awake while the phone is locked
     private Thread keepAliveThread;
+    private UnlockRequestGuard unlockRequestGuard;
 
     public NewDisplayCapture(VirtualDisplayListener vdListener, Options options) {
         this.vdListener = vdListener;
@@ -270,6 +271,9 @@ public class NewDisplayCapture extends SurfaceCapture {
             int virtualDisplayId = vd.getDisplay().getDisplayId();
             Ln.i("New display: " + displaySize.getWidth() + "x" + displaySize.getHeight() + "/" + dpi + " (id=" + virtualDisplayId + ")");
             keepAliveThread = startKeepAlive(virtualDisplayId);
+            if (Build.VERSION.SDK_INT >= AndroidVersions.API_35_ANDROID_15) {
+                unlockRequestGuard = new UnlockRequestGuard();
+            }
 
             if (displayImePolicy != -1) {
                 ServiceManager.getWindowManager().setDisplayImePolicy(virtualDisplayId, displayImePolicy);
@@ -343,6 +347,10 @@ public class NewDisplayCapture extends SurfaceCapture {
         if (keepAliveThread != null) {
             keepAliveThread.interrupt();
             keepAliveThread = null;
+        }
+        if (unlockRequestGuard != null) {
+            unlockRequestGuard.stop();
+            unlockRequestGuard = null;
         }
     }
 
