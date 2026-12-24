@@ -73,6 +73,7 @@ public class Options {
 
     private boolean keepActive;
     private boolean ignoreVideoEncoderConstraints;
+    private int clientTimeout; // exit after this many seconds without a control message (0 = never)
 
     private Orientation.Lock captureOrientationLock = Orientation.Lock.Unlocked;
     private Orientation captureOrientation = Orientation.Orient0;
@@ -312,6 +313,10 @@ public class Options {
 
     public boolean getListApps() {
         return listApps;
+    }
+
+    public int getClientTimeout() {
+        return clientTimeout;
     }
 
     public String getAppIconsDir() {
@@ -570,6 +575,9 @@ public class Options {
                     break;
                 case "keep_active":
                     options.keepActive = Boolean.parseBoolean(value);
+                    break;
+                case "client_timeout":
+                    options.clientTimeout = Integer.parseInt(value);
                     break;
                 case "ignore_video_encoder_constraints":
                     options.ignoreVideoEncoderConstraints = Boolean.parseBoolean(value);

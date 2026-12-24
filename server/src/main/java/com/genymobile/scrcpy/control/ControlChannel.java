@@ -1,5 +1,7 @@
 package com.genymobile.scrcpy.control;
 
+import com.genymobile.scrcpy.ClientWatchdog;
+
 import android.net.LocalSocket;
 
 import java.io.IOException;
@@ -15,7 +17,9 @@ public final class ControlChannel {
     }
 
     public ControlMessage recv() throws IOException {
-        return reader.read();
+        ControlMessage msg = reader.read();
+        ClientWatchdog.onMessage();
+        return msg;
     }
 
     public void send(DeviceMessage msg) throws IOException {

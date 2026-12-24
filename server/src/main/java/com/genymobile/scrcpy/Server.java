@@ -99,6 +99,11 @@ public final class Server {
         boolean audio = options.getAudio();
         boolean sendDummyByte = options.getSendDummyByte();
 
+        if (control && options.getClientTimeout() > 0) {
+            // Before waiting for the sockets: the client may be gone before it connects
+            ClientWatchdog.start(options.getClientTimeout());
+        }
+
         Workarounds.apply();
 
         List<AsyncProcessor> asyncProcessors = new ArrayList<>();

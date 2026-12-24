@@ -30,6 +30,8 @@ public final class ControlMessage {
     public static final int TYPE_CAMERA_ZOOM_OUT = 20;
     public static final int TYPE_RESIZE_DISPLAY = 21;
     public static final int TYPE_SCAN_FILE = 22;
+    // Not in upstream scrcpy: the client is still there. No payload.
+    public static final int TYPE_HEARTBEAT = 127;
 
     public static final long SEQUENCE_INVALID = 0;
 
