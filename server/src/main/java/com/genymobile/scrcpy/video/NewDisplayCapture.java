@@ -16,6 +16,7 @@ import com.genymobile.scrcpy.opengl.OpenGLFilter;
 import com.genymobile.scrcpy.opengl.OpenGLRunner;
 import com.genymobile.scrcpy.util.AffineMatrix;
 import com.genymobile.scrcpy.util.Ln;
+import com.genymobile.scrcpy.wrappers.DisplayManager;
 import com.genymobile.scrcpy.wrappers.ServiceManager;
 
 import android.annotation.TargetApi;
@@ -62,6 +63,7 @@ public class NewDisplayCapture extends SurfaceCapture {
     private final Orientation captureOrientation;
     private final float angle;
     private final boolean vdDestroyContent;
+    private final boolean vdHome;
     private final boolean vdSystemDecorations;
     private final boolean vdDesktopMode;
     private final String vdName;
@@ -96,6 +98,7 @@ public class NewDisplayCapture extends SurfaceCapture {
         assert captureOrientation != null;
         this.angle = options.getAngle();
         this.vdDestroyContent = options.getVDDestroyContent();
+        this.vdHome = options.getVDHome();
         this.vdSystemDecorations = options.getVDSystemDecorations();
         this.vdDesktopMode = options.getVDDesktopMode();
         if (vdDesktopMode && Build.VERSION.SDK_INT < AndroidVersions.API_37_ANDROID_17) {
@@ -262,8 +265,7 @@ public class NewDisplayCapture extends SurfaceCapture {
                     flags |= VIRTUAL_DISPLAY_FLAG_OWN_FOCUS;
                 }
             }
-            VirtualDisplay vd = ServiceManager.getDisplayManager()
-                    .createNewVirtualDisplay(vdName, displaySize.getWidth(), displaySize.getHeight(), dpi, surface, flags);
+            VirtualDisplay vd = createDisplay(surface, flags);
             setCurrentVirtualDisplay(vd); // used for client resize
             int virtualDisplayId = vd.getDisplay().getDisplayId();
             Ln.i("New display: " + displaySize.getWidth() + "x" + displaySize.getHeight() + "/" + dpi + " (id=" + virtualDisplayId + ")");
@@ -293,6 +295,25 @@ public class NewDisplayCapture extends SurfaceCapture {
             Ln.e("Could not create display", e);
             throw new AssertionError("Could not create display");
         }
+    }
+
+    private VirtualDisplay createDisplay(Surface surface, int flags) throws Exception {
+        DisplayManager displayManager = ServiceManager.getDisplayManager();
+        int width = displaySize.getWidth();
+        int height = displaySize.getHeight();
+        if (vdHome && Build.VERSION.SDK_INT >= AndroidVersions.API_35_ANDROID_15) {
+            try {
+                int homeFlags = flags & ~VIRTUAL_DISPLAY_FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS;
+                return displayManager.createNewHomeDisplay(vdName, width, height, dpi, surface, homeFlags);
+            } catch (NoSuchMethodException e) {
+                Ln.w("Displays with a home screen are not supported, using system decorations");
+            }
+        }
+        if (vdHome) {
+            // The only other way to the wallpaper
+            flags |= VIRTUAL_DISPLAY_FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS;
+        }
+        return displayManager.createNewVirtualDisplay(vdName, width, height, dpi, surface, flags);
     }
 
     private static Thread startKeepAlive(int displayId) {

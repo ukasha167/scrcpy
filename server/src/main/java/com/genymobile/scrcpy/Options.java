@@ -67,6 +67,7 @@ public class Options {
     private NewDisplay newDisplay;
     private boolean vdDestroyContent = true;
     private boolean vdSystemDecorations = true;
+    private boolean vdHome;
     private boolean vdDesktopMode;
     private String vdName = "scrcpy";
     private boolean flexDisplay;
@@ -265,6 +266,11 @@ public class Options {
 
     public boolean getVDDestroyContent() {
         return vdDestroyContent;
+    }
+
+    /** The virtual display has a home screen and the wallpaper, but not Android's status bar and taskbar. */
+    public boolean getVDHome() {
+        return vdHome;
     }
 
     public boolean getVDSystemDecorations() {
@@ -549,6 +555,9 @@ public class Options {
                     break;
                 case "vd_destroy_content":
                     options.vdDestroyContent = Boolean.parseBoolean(value);
+                    break;
+                case "vd_home":
+                    options.vdHome = Boolean.parseBoolean(value);
                     break;
                 case "vd_system_decorations":
                     options.vdSystemDecorations = Boolean.parseBoolean(value);

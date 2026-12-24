@@ -11,6 +11,7 @@ import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.content.Context;
 import android.hardware.display.VirtualDisplay;
+import android.hardware.display.VirtualDisplayConfig;
 import android.os.Handler;
 import android.view.Display;
 import android.view.Surface;
@@ -181,6 +182,21 @@ public final class DisplayManager {
         ctor.setAccessible(true);
         android.hardware.display.DisplayManager dm = ctor.newInstance(FakeContext.get());
         return dm.createVirtualDisplay(name, width, height, dpi, surface, flags);
+    }
+
+    /**
+     * Create a virtual display which supports a home screen, so that Android draws the wallpaper, even without system decorations.
+     *
+     * @throws NoSuchMethodException if this version of Android has no such displays
+     */
+    @TargetApi(AndroidVersions.API_35_ANDROID_15)
+    public VirtualDisplay createNewHomeDisplay(String name, int width, int height, int dpi, Surface surface, int flags) throws Exception {
+        VirtualDisplayConfig.Builder builder = new VirtualDisplayConfig.Builder(name, width, height, dpi).setFlags(flags).setSurface(surface);
+        VirtualDisplayConfig.Builder.class.getMethod("setHomeSupported", boolean.class).invoke(builder, true);
+        Constructor<android.hardware.display.DisplayManager> ctor = android.hardware.display.DisplayManager.class.getDeclaredConstructor(
+                Context.class);
+        ctor.setAccessible(true);
+        return ctor.newInstance(FakeContext.get()).createVirtualDisplay(builder.build());
     }
 
     private Method getRequestDisplayPowerMethod() throws NoSuchMethodException {
