@@ -69,6 +69,8 @@ public class ControlMessageReader {
                 return parseResizeDisplay();
             case ControlMessage.TYPE_SCAN_FILE:
                 return parseScanFile();
+            case ControlMessage.TYPE_RESIZE_DISPLAY_DPI:
+                return parseResizeDisplayDpi();
             case ControlMessage.TYPE_SET_VIDEO_BIT_RATE:
                 return parseSetVideoBitRate();
             case ControlMessage.TYPE_SET_CAPTURE_PAUSED:
@@ -192,6 +194,13 @@ public class ControlMessageReader {
         int width = dis.readUnsignedShort();
         int height = dis.readUnsignedShort();
         return ControlMessage.createResizeDisplay(width, height);
+    }
+
+    private ControlMessage parseResizeDisplayDpi() throws IOException {
+        int width = dis.readUnsignedShort();
+        int height = dis.readUnsignedShort();
+        int dpi = dis.readUnsignedShort();
+        return ControlMessage.createResizeDisplayDpi(width, height, dpi);
     }
 
     private ControlMessage parseSetVideoBitRate() throws IOException {

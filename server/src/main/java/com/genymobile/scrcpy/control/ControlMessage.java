@@ -30,6 +30,8 @@ public final class ControlMessage {
     public static final int TYPE_CAMERA_ZOOM_OUT = 20;
     public static final int TYPE_RESIZE_DISPLAY = 21;
     public static final int TYPE_SCAN_FILE = 22;
+    // Not in upstream scrcpy: like TYPE_RESIZE_DISPLAY, plus the density. u16 width, u16 height, u16 dpi.
+    public static final int TYPE_RESIZE_DISPLAY_DPI = 123;
     // Not in upstream scrcpy: change the bit rate of the running video encoder. u32, bits per second.
     public static final int TYPE_SET_VIDEO_BIT_RATE = 124;
     // Not in upstream scrcpy: send a key frame soon, without a new encoder if possible. No payload.
@@ -71,6 +73,7 @@ public final class ControlMessage {
     private int productId;
     private int width;
     private int height;
+    private int dpi;
     private int bitRate;
     private int paused; // PAUSE_*
 
@@ -201,6 +204,15 @@ public final class ControlMessage {
         return msg;
     }
 
+    public static ControlMessage createResizeDisplayDpi(int width, int height, int dpi) {
+        ControlMessage msg = new ControlMessage();
+        msg.type = TYPE_RESIZE_DISPLAY_DPI;
+        msg.width = width;
+        msg.height = height;
+        msg.dpi = dpi;
+        return msg;
+    }
+
     public static ControlMessage createSetVideoBitRate(int bitRate) {
         ControlMessage msg = new ControlMessage();
         msg.type = TYPE_SET_VIDEO_BIT_RATE;
@@ -312,6 +324,10 @@ public final class ControlMessage {
 
     public int getHeight() {
         return height;
+    }
+
+    public int getDpi() {
+        return dpi;
     }
 
     public int getBitRate() {

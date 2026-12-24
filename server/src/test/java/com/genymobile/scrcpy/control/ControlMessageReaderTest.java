@@ -493,6 +493,28 @@ public class ControlMessageReaderTest {
     }
 
     @Test
+    public void testParseResizeDisplayDpi() throws IOException {
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        DataOutputStream dos = new DataOutputStream(bos);
+        dos.writeByte(ControlMessage.TYPE_RESIZE_DISPLAY_DPI);
+        dos.writeShort(674);
+        dos.writeShort(1462);
+        dos.writeShort(262);
+        byte[] packet = bos.toByteArray();
+
+        ByteArrayInputStream bis = new ByteArrayInputStream(packet);
+        ControlMessageReader reader = new ControlMessageReader(bis);
+
+        ControlMessage event = reader.read();
+        Assert.assertEquals(ControlMessage.TYPE_RESIZE_DISPLAY_DPI, event.getType());
+        Assert.assertEquals(674, event.getWidth());
+        Assert.assertEquals(1462, event.getHeight());
+        Assert.assertEquals(262, event.getDpi());
+
+        Assert.assertEquals(-1, bis.read()); // EOS
+    }
+
+    @Test
     public void testParseScanFile() throws IOException {
         byte[] path = "/sdcard/Download".getBytes(StandardCharsets.UTF_8);
 

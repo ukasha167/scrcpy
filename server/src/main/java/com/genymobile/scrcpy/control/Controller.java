@@ -473,6 +473,9 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
                 case ControlMessage.TYPE_RESIZE_DISPLAY:
                     resizeDisplay(msg.getWidth(), msg.getHeight());
                     return true;
+                case ControlMessage.TYPE_RESIZE_DISPLAY_DPI:
+                    resizeDisplay(msg.getWidth(), msg.getHeight(), msg.getDpi());
+                    return true;
                 case ControlMessage.TYPE_SCAN_FILE:
                     scanFile(msg.getText());
                     return true;
@@ -949,6 +952,11 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
     private void resizeDisplay(int width, int height) {
         NewDisplayCapture newDisplayCapture = (NewDisplayCapture) surfaceCapture;
         newDisplayCapture.requestResize(width, height);
+    }
+
+    private void resizeDisplay(int width, int height, int dpi) {
+        NewDisplayCapture newDisplayCapture = (NewDisplayCapture) surfaceCapture;
+        newDisplayCapture.requestResize(width, height, dpi);
     }
 
     private void scanFile(String path) {

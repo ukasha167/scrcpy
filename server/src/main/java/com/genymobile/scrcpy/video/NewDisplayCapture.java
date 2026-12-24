@@ -418,6 +418,24 @@ public class NewDisplayCapture extends SurfaceCapture {
     }
 
     public void requestResize(int width, int height) {
+        Size size = constrainRequest(width, height);
+        if (size != null) {
+            debouncer.requestResize(size);
+        }
+    }
+
+    /**
+     * @param dpi the new density, 0 to keep the current one
+     */
+    public void requestResize(int width, int height, int dpi) {
+        Size size = constrainRequest(width, height);
+        if (size != null) {
+            debouncer.requestResize(size, dpi);
+        }
+    }
+
+    // Return null if there is no display to resize yet
+    private Size constrainRequest(int width, int height) {
         if (!flexDisplay) {
             throw new IllegalStateException("Cannot resize a non-flex display");
         }
@@ -426,7 +444,7 @@ public class NewDisplayCapture extends SurfaceCapture {
         if (constraints == null) {
             // init() has not been called yet, there is no display to resize
             Ln.w(getClass().getSimpleName() + ": resize request (" + width + "x" + height + ") before initialization ignored");
-            return;
+            return null;
         }
 
         Size newSize = new Size(width, height).constrain(constraints, false);
@@ -435,7 +453,7 @@ public class NewDisplayCapture extends SurfaceCapture {
             Ln.v(getClass().getSimpleName() + ": constrained size = " + newSize);
         }
 
-        debouncer.requestResize(newSize);
+        return newSize;
     }
 
     private synchronized void setCurrentVirtualDisplay(VirtualDisplay virtualDisplay) {
@@ -450,18 +468,21 @@ public class NewDisplayCapture extends SurfaceCapture {
         this.videoConstraints = videoConstraints;
     }
 
-    private synchronized void triggerResize(Size size) {
+    private synchronized void triggerResize(Size size, int requestedDpi) {
         if (virtualDisplay != null) {
             size = size.constrain(videoConstraints, false); // in case the constraints have changed
             int displayId = virtualDisplay.getDisplay().getDisplayId();
             DisplayInfo displayInfo = ServiceManager.getDisplayManager().getDisplayInfo(displayId);
             @SuppressWarnings("checkstyle:HiddenField") // hides this.dpi on purpose
-            int dpi = displayInfo.getDpi();
+            int dpi = requestedDpi != 0 ? requestedDpi : displayInfo.getDpi();
             int displayRotation = displayInfo.getRotation();
             if (captureOrientation.isSwap()) {
                 size = size.rotate();
             }
-            tracker.pushClientRequest(new DisplayProperties(size, displayRotation));
+            if (!size.equals(displayInfo.getSize())) {
+                // The monitor does not report a change of the density alone
+                tracker.pushClientRequest(new DisplayProperties(size, displayRotation));
+            }
 
             // Although the display size (as detected by the DisplayMonitor) is rotated, the virtual display itself is not
             Size vdSize = (displayRotation % 2) == 0 ? size : size.rotate();
