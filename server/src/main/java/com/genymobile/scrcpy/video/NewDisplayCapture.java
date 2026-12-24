@@ -233,8 +233,9 @@ public class NewDisplayCapture extends SurfaceCapture {
             assert !vdDesktopMode || vdSystemDecorations : "desktop mode requires system decorations";
             boolean contentModeSwitch = Build.VERSION.SDK_INT >= AndroidVersions.API_37_ANDROID_17 && vdDesktopMode;
 
+            // No VIRTUAL_DISPLAY_FLAG_PRESENTATION: SystemUI shows its lock screen clock (KeyguardPresentation) on every public
+            // presentation display while the keyguard shows, and that window takes all touches on the desk display.
             int flags = VIRTUAL_DISPLAY_FLAG_PUBLIC
-                    | VIRTUAL_DISPLAY_FLAG_PRESENTATION
                     | VIRTUAL_DISPLAY_FLAG_SUPPORTS_TOUCH
                     | VIRTUAL_DISPLAY_FLAG_ROTATES_WITH_CONTENT;
             if (contentModeSwitch) {
