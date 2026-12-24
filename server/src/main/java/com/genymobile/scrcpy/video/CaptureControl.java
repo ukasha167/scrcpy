@@ -19,6 +19,10 @@ public class CaptureControl {
     private int videoBitRate;
     private int configuredVideoBitRate;
 
+    // The encoder of a still picture gets no input, so it cannot produce a key frame
+    private boolean encoderIdle;
+    private boolean keyFrameRequested;
+
     // Current instance of MediaCodec to "interrupt" on reset
     private MediaCodec runningMediaCodec;
 
@@ -46,6 +50,8 @@ public class CaptureControl {
 
     public synchronized void setRunningMediaCodec(MediaCodec runningMediaCodec) {
         this.runningMediaCodec = runningMediaCodec;
+        encoderIdle = false;
+        keyFrameRequested = false;
         if (runningMediaCodec != null && videoBitRate != configuredVideoBitRate) {
             // The client changed it after configureVideoBitRate()
             applyVideoBitRate();
@@ -66,6 +72,39 @@ public class CaptureControl {
         videoBitRate = bitRate;
         if (runningMediaCodec != null) {
             applyVideoBitRate();
+        }
+    }
+
+    public synchronized void requestKeyFrame() {
+        if (runningMediaCodec == null) {
+            // The first frame of the next encoder is a key frame
+            return;
+        }
+        if (encoderIdle) {
+            reset(RESET_REASON_CLIENT_RESET);
+            return;
+        }
+        Bundle params = new Bundle();
+        params.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0);
+        setRunningParameters(params);
+        keyFrameRequested = true; // in case this was the last frame
+    }
+
+    public synchronized void onFrameEncoded(boolean keyFrame) {
+        encoderIdle = false;
+        if (keyFrame) {
+            keyFrameRequested = false;
+        }
+    }
+
+    /**
+     * Must be called when the encoder has stopped producing frames, until the next {@link #onFrameEncoded(boolean)}.
+     */
+    public synchronized void onEncoderIdle() {
+        encoderIdle = true;
+        if (keyFrameRequested) {
+            keyFrameRequested = false;
+            reset(RESET_REASON_CLIENT_RESET);
         }
     }
 

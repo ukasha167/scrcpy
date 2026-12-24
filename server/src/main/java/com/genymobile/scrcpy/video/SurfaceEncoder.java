@@ -30,6 +30,7 @@ public class SurfaceEncoder implements AsyncProcessor {
 
     private static final int DEFAULT_I_FRAME_INTERVAL = 10; // seconds
     private static final int REPEAT_FRAME_DELAY_US = 100_000; // repeat after 100ms
+    private static final int IDLE_DELAY_US = 2 * REPEAT_FRAME_DELAY_US; // no frame for this long: the encoder does not repeat it anymore
     private static final String KEY_MAX_FPS_TO_ENCODER = "max-fps-to-encoder";
 
     // Keep the values in descending order
@@ -259,9 +260,14 @@ public class SurfaceEncoder implements AsyncProcessor {
     private void encode(MediaCodec codec, Streamer streamer) throws IOException {
         MediaCodec.BufferInfo bufferInfo = new MediaCodec.BufferInfo();
 
+        long timeoutUs = -1; // no timeout
         boolean eos;
         do {
-            int outputBufferId = codec.dequeueOutputBuffer(bufferInfo, -1);
+            int outputBufferId = codec.dequeueOutputBuffer(bufferInfo, timeoutUs);
+            if (outputBufferId == MediaCodec.INFO_TRY_AGAIN_LATER) {
+                captureControl.onEncoderIdle();
+                timeoutUs = -1;
+            }
             try {
                 eos = (bufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0;
                 // On EOS, there might be data or not, depending on bufferInfo.size
@@ -271,6 +277,8 @@ public class SurfaceEncoder implements AsyncProcessor {
                         // If this is not a config packet, then it contains a frame
                         firstFrameSent = true;
                         consecutiveErrors = 0;
+                        captureControl.onFrameEncoded((bufferInfo.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0);
+                        timeoutUs = IDLE_DELAY_US;
                     }
 
                     ByteBuffer codecBuffer = codec.getOutputBuffer(outputBufferId);

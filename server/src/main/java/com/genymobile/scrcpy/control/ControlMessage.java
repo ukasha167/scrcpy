@@ -32,6 +32,8 @@ public final class ControlMessage {
     public static final int TYPE_SCAN_FILE = 22;
     // Not in upstream scrcpy: change the bit rate of the running video encoder. u32, bits per second.
     public static final int TYPE_SET_VIDEO_BIT_RATE = 124;
+    // Not in upstream scrcpy: send a key frame soon, without a new encoder if possible. No payload.
+    public static final int TYPE_REQUEST_KEY_FRAME = 125;
     // Not in upstream scrcpy: the client is still there. No payload.
     public static final int TYPE_HEARTBEAT = 127;
 

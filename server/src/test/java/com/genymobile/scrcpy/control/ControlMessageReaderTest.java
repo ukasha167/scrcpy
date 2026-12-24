@@ -536,6 +536,14 @@ public class ControlMessageReaderTest {
     }
 
     @Test
+    public void testParseRequestKeyFrame() throws IOException {
+        ByteArrayInputStream bis = new ByteArrayInputStream(new byte[] {ControlMessage.TYPE_REQUEST_KEY_FRAME});
+        ControlMessage event = new ControlMessageReader(bis).read();
+        Assert.assertEquals(ControlMessage.TYPE_REQUEST_KEY_FRAME, event.getType());
+        Assert.assertEquals(-1, bis.read()); // EOS
+    }
+
+    @Test
     public void testMultiEvents() throws IOException {
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
         DataOutputStream dos = new DataOutputStream(bos);

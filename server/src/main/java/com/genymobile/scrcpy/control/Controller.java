@@ -376,6 +376,11 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
             case ControlMessage.TYPE_RESET_VIDEO:
                 resetVideo();
                 return true;
+            case ControlMessage.TYPE_REQUEST_KEY_FRAME:
+                if (surfaceCapture != null) {
+                    surfaceCapture.getCaptureControl().requestKeyFrame();
+                }
+                return true;
             case ControlMessage.TYPE_SET_VIDEO_BIT_RATE:
                 if (surfaceCapture != null) {
                     surfaceCapture.getCaptureControl().setVideoBitRate(msg.getBitRate());
