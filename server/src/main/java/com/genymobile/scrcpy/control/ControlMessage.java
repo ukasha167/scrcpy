@@ -30,6 +30,9 @@ public final class ControlMessage {
     public static final int TYPE_CAMERA_ZOOM_OUT = 20;
     public static final int TYPE_RESIZE_DISPLAY = 21;
     public static final int TYPE_SCAN_FILE = 22;
+    // Not in upstream scrcpy: who plays the sound, for audio_switch=true. u8 1 for the device, 0 for the client. Then u16 n and n times
+    // u32, the uids of apps that the device must not play even so.
+    public static final int TYPE_SET_AUDIO_ON_DEVICE = 122;
     // Not in upstream scrcpy: like TYPE_RESIZE_DISPLAY, plus the density. u16 width, u16 height, u16 dpi.
     public static final int TYPE_RESIZE_DISPLAY_DPI = 123;
     // Not in upstream scrcpy: change the bit rate of the running video encoder. u32, bits per second.
@@ -76,6 +79,7 @@ public final class ControlMessage {
     private int dpi;
     private int bitRate;
     private int paused; // PAUSE_*
+    private int[] uids;
 
     private ControlMessage() {
     }
@@ -227,6 +231,14 @@ public final class ControlMessage {
         return msg;
     }
 
+    public static ControlMessage createSetAudioOnDevice(boolean on, int[] uids) {
+        ControlMessage msg = new ControlMessage();
+        msg.type = TYPE_SET_AUDIO_ON_DEVICE;
+        msg.on = on;
+        msg.uids = uids;
+        return msg;
+    }
+
     public static ControlMessage createScanFile(String path) {
         ControlMessage msg = new ControlMessage();
         msg.type = TYPE_SCAN_FILE;
@@ -336,5 +348,9 @@ public final class ControlMessage {
 
     public int getPaused() {
         return paused;
+    }
+
+    public int[] getUids() {
+        return uids;
     }
 }

@@ -8,6 +8,7 @@ import com.genymobile.scrcpy.audio.AudioPause;
 import com.genymobile.scrcpy.audio.AudioPlaybackCapture;
 import com.genymobile.scrcpy.audio.AudioRawRecorder;
 import com.genymobile.scrcpy.audio.AudioSource;
+import com.genymobile.scrcpy.audio.AudioSwitch;
 import com.genymobile.scrcpy.control.ControlChannel;
 import com.genymobile.scrcpy.control.Controller;
 import com.genymobile.scrcpy.device.DesktopConnection;
@@ -127,10 +128,11 @@ public final class Server {
                 AudioCodec audioCodec = options.getAudioCodec();
                 AudioSource audioSource = options.getAudioSource();
                 AudioCapture audioCapture;
+                AudioSwitch audioSwitch = options.getAudioSwitch() ? new AudioSwitch() : null;
                 if (audioSource.isDirect()) {
                     audioCapture = new AudioDirectCapture(audioSource);
                 } else {
-                    audioCapture = new AudioPlaybackCapture(options.getAudioDup());
+                    audioCapture = new AudioPlaybackCapture(options.getAudioDup(), audioSwitch);
                 }
 
                 Streamer audioStreamer = new Streamer(connection.getAudioFd(), audioCodec, options.getSendStreamMeta(), options.getSendFrameMeta());
@@ -145,6 +147,7 @@ public final class Server {
 
                 if (controller != null) {
                     controller.setAudioPause(audioPause);
+                    controller.setAudioSwitch(audioSwitch);
                 }
             }
 

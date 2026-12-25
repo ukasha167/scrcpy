@@ -5,6 +5,7 @@ import com.genymobile.scrcpy.AsyncProcessor;
 import com.genymobile.scrcpy.CleanUp;
 import com.genymobile.scrcpy.Options;
 import com.genymobile.scrcpy.audio.AudioPause;
+import com.genymobile.scrcpy.audio.AudioSwitch;
 import com.genymobile.scrcpy.device.Device;
 import com.genymobile.scrcpy.display.DisplayInfo;
 import com.genymobile.scrcpy.model.DeviceApp;
@@ -119,6 +120,9 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
     // Used for SET_CAPTURE_PAUSED, null if there is no audio
     private AudioPause audioPause;
 
+    // Used for SET_AUDIO_ON_DEVICE, null without audio_switch=true
+    private AudioSwitch audioSwitch;
+
     public Controller(ControlChannel controlChannel, CleanUp cleanUp, Options options) {
         this.camera = options.getVideoSource() == VideoSource.CAMERA;
         this.controlChannel = controlChannel;
@@ -221,6 +225,10 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
 
     public void setAudioPause(AudioPause audioPause) {
         this.audioPause = audioPause;
+    }
+
+    public void setAudioSwitch(AudioSwitch audioSwitch) {
+        this.audioSwitch = audioSwitch;
     }
 
     private UhidManager getUhidManager() {
@@ -387,6 +395,11 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
             case ControlMessage.TYPE_REQUEST_KEY_FRAME:
                 if (surfaceCapture != null) {
                     surfaceCapture.getCaptureControl().requestKeyFrame();
+                }
+                return true;
+            case ControlMessage.TYPE_SET_AUDIO_ON_DEVICE:
+                if (audioSwitch != null) {
+                    audioSwitch.set(msg.getOn(), msg.getUids());
                 }
                 return true;
             case ControlMessage.TYPE_SET_CAPTURE_PAUSED:

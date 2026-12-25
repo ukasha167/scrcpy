@@ -580,6 +580,22 @@ public class ControlMessageReaderTest {
     }
 
     @Test
+    public void testParseSetAudioOnDevice() throws IOException {
+        ByteArrayInputStream bis = new ByteArrayInputStream(new byte[] {
+                ControlMessage.TYPE_SET_AUDIO_ON_DEVICE, 1, 0, 1, 0, 0, 0x27, 0x10,
+                ControlMessage.TYPE_SET_AUDIO_ON_DEVICE, 0, 0, 0});
+        ControlMessageReader reader = new ControlMessageReader(bis);
+        ControlMessage event = reader.read();
+        Assert.assertEquals(ControlMessage.TYPE_SET_AUDIO_ON_DEVICE, event.getType());
+        Assert.assertTrue(event.getOn());
+        Assert.assertArrayEquals(new int[] {10000}, event.getUids());
+        event = reader.read();
+        Assert.assertFalse(event.getOn());
+        Assert.assertEquals(0, event.getUids().length);
+        Assert.assertEquals(-1, bis.read()); // EOS
+    }
+
+    @Test
     public void testMultiEvents() throws IOException {
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
         DataOutputStream dos = new DataOutputStream(bos);

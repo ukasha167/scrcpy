@@ -73,6 +73,8 @@ public class ControlMessageReader {
                 return parseResizeDisplayDpi();
             case ControlMessage.TYPE_SET_VIDEO_BIT_RATE:
                 return parseSetVideoBitRate();
+            case ControlMessage.TYPE_SET_AUDIO_ON_DEVICE:
+                return parseSetAudioOnDevice();
             case ControlMessage.TYPE_SET_CAPTURE_PAUSED:
                 return parseSetCapturePaused();
             default:
@@ -212,6 +214,15 @@ public class ControlMessageReader {
     private ControlMessage parseSetCapturePaused() throws IOException {
         int paused = dis.readUnsignedByte();
         return ControlMessage.createSetCapturePaused(paused);
+    }
+
+    private ControlMessage parseSetAudioOnDevice() throws IOException {
+        boolean on = dis.readBoolean();
+        int[] uids = new int[dis.readUnsignedShort()];
+        for (int i = 0; i < uids.length; ++i) {
+            uids[i] = dis.readInt();
+        }
+        return ControlMessage.createSetAudioOnDevice(on, uids);
     }
 
     private ControlMessage parseScanFile() throws IOException {
