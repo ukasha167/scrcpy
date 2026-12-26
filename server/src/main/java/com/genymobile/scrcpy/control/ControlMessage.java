@@ -30,8 +30,12 @@ public final class ControlMessage {
     public static final int TYPE_CAMERA_ZOOM_OUT = 20;
     public static final int TYPE_RESIZE_DISPLAY = 21;
     public static final int TYPE_SCAN_FILE = 22;
+    // Not in upstream scrcpy: two fingers touch the display. u8 action (one of TOUCHPAD_), i32 x and i32 y of the first finger, the position
+    // of the second, u64 time (of the client's clock, in ms).
+    public static final int TYPE_TOUCH_PAIR = 120;
     // Not in upstream scrcpy: two fingers scroll on the client's touchpad. u8 action (one of TOUCHPAD_), position (where the pointer is),
     // f32 dx, f32 dy (how far the content moves since the last message, in video pixels), u64 time (of the client's clock, in ms).
+    // With TOUCHPAD_BEGIN, dx is the distance that apps ignore before they scroll (Android's touch slop). It is added to the first step.
     public static final int TYPE_TOUCHPAD_SCROLL = 121;
     // Not in upstream scrcpy: who plays the sound, for audio_switch=true. u8 1 for the device, 0 for the client. Then u16 n and n times
     // u32, the uids of apps that the device must not play even so.
@@ -72,6 +76,7 @@ public final class ControlMessage {
     private long pointerId;
     private float pressure;
     private Position position;
+    private Position firstPosition;
     private float hScroll;
     private float vScroll;
     private long time;
@@ -218,6 +223,16 @@ public final class ControlMessage {
         return msg;
     }
 
+    public static ControlMessage createTouchPair(int action, Position first, Position second, long time) {
+        ControlMessage msg = new ControlMessage();
+        msg.type = TYPE_TOUCH_PAIR;
+        msg.action = action;
+        msg.firstPosition = first;
+        msg.position = second;
+        msg.time = time;
+        return msg;
+    }
+
     public static ControlMessage createTouchpadScroll(int action, Position position, float dx, float dy, long time) {
         ControlMessage msg = new ControlMessage();
         msg.type = TYPE_TOUCHPAD_SCROLL;
@@ -357,6 +372,10 @@ public final class ControlMessage {
 
     public int getHeight() {
         return height;
+    }
+
+    public Position getFirstPosition() {
+        return firstPosition;
     }
 
     public long getTime() {

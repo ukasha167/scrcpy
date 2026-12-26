@@ -71,6 +71,8 @@ public class ControlMessageReader {
                 return parseScanFile();
             case ControlMessage.TYPE_RESIZE_DISPLAY_DPI:
                 return parseResizeDisplayDpi();
+            case ControlMessage.TYPE_TOUCH_PAIR:
+                return parseTouchPair();
             case ControlMessage.TYPE_TOUCHPAD_SCROLL:
                 return parseTouchpadScroll();
             case ControlMessage.TYPE_SET_VIDEO_BIT_RATE:
@@ -205,6 +207,19 @@ public class ControlMessageReader {
         int height = dis.readUnsignedShort();
         int dpi = dis.readUnsignedShort();
         return ControlMessage.createResizeDisplayDpi(width, height, dpi);
+    }
+
+    private ControlMessage parseTouchPair() throws IOException {
+        int action = dis.readUnsignedByte();
+        int x = dis.readInt();
+        int y = dis.readInt();
+        Position second = parsePosition();
+        long time = dis.readLong();
+        if (action > ControlMessage.TOUCHPAD_STOP) {
+            throw new ControlProtocolException("Unknown touchpad action: " + action);
+        }
+        Position first = new Position(x, y, second.getScreenSize().getWidth(), second.getScreenSize().getHeight());
+        return ControlMessage.createTouchPair(action, first, second, time);
     }
 
     private ControlMessage parseTouchpadScroll() throws IOException {

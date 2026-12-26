@@ -107,7 +107,7 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
     private final AtomicReference<DisplayData> displayData = new AtomicReference<>();
     private final Object displayDataAvailable = new Object(); // condition variable
 
-    private final TouchpadScroll touchpadScroll = new TouchpadScroll();
+    private final TouchpadTouch touchpadTouch = new TouchpadTouch();
 
     private long lastTouchDown;
     private final PointersState pointersState = new PointersState();
@@ -439,6 +439,11 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
                         injectScroll(msg.getPosition(), msg.getHScroll(), msg.getVScroll(), msg.getButtons());
                     }
                     return true;
+                case ControlMessage.TYPE_TOUCH_PAIR:
+                    if (supportsInputEvents) {
+                        touchPair(msg);
+                    }
+                    return true;
                 case ControlMessage.TYPE_TOUCHPAD_SCROLL:
                     if (supportsInputEvents) {
                         scrollTouchpad(msg);
@@ -731,10 +736,20 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
     private void scrollTouchpad(ControlMessage msg) {
         Pair<Point, Integer> pair = getEventPointAndDisplayId(msg.getPosition());
         if (pair != null) {
-            touchpadScroll.handle(msg.getAction(), pair.first, msg.getHScroll(), msg.getVScroll(), msg.getTime(), pair.second);
+            touchpadTouch.scroll(msg.getAction(), pair.first, msg.getHScroll(), msg.getVScroll(), msg.getTime(), pair.second);
         } else {
             // The display has another size now
-            touchpadScroll.cancel();
+            touchpadTouch.cancel();
+        }
+    }
+
+    private void touchPair(ControlMessage msg) {
+        Pair<Point, Integer> first = getEventPointAndDisplayId(msg.getFirstPosition());
+        Pair<Point, Integer> second = getEventPointAndDisplayId(msg.getPosition());
+        if (first != null && second != null) {
+            touchpadTouch.pair(msg.getAction(), first.first, second.first, msg.getTime(), second.second);
+        } else {
+            touchpadTouch.cancel();
         }
     }
 

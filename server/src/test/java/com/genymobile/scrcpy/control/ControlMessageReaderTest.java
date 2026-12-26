@@ -1,7 +1,10 @@
 package com.genymobile.scrcpy.control;
 
+import com.genymobile.scrcpy.model.Position;
+
 import android.view.KeyEvent;
 import android.view.MotionEvent;
+
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -522,6 +525,29 @@ public class ControlMessageReaderTest {
         Assert.assertEquals(-3.5f, event.getHScroll(), 0f);
         Assert.assertEquals(12.25f, event.getVScroll(), 0f);
         Assert.assertEquals(0x102030405060L, event.getTime());
+    }
+
+    @Test
+    public void testParseTouchPair() throws IOException {
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        DataOutputStream dos = new DataOutputStream(bos);
+        dos.writeByte(ControlMessage.TYPE_TOUCH_PAIR);
+        dos.writeByte(ControlMessage.TOUCHPAD_MOVE);
+        dos.writeInt(300);
+        dos.writeInt(1000);
+        dos.writeInt(700);
+        dos.writeInt(1200);
+        dos.writeShort(1080);
+        dos.writeShort(1920);
+        dos.writeLong(77);
+        ByteArrayInputStream bis = new ByteArrayInputStream(bos.toByteArray());
+        ControlMessage event = new ControlMessageReader(bis).read();
+        Assert.assertEquals(-1, bis.read()); // EOS
+        Assert.assertEquals(ControlMessage.TYPE_TOUCH_PAIR, event.getType());
+        Assert.assertEquals(ControlMessage.TOUCHPAD_MOVE, event.getAction());
+        Assert.assertEquals(new Position(300, 1000, 1080, 1920), event.getFirstPosition());
+        Assert.assertEquals(new Position(700, 1200, 1080, 1920), event.getPosition());
+        Assert.assertEquals(77, event.getTime());
     }
 
     @Test
