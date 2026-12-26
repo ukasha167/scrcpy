@@ -71,6 +71,8 @@ public class ControlMessageReader {
                 return parseScanFile();
             case ControlMessage.TYPE_RESIZE_DISPLAY_DPI:
                 return parseResizeDisplayDpi();
+            case ControlMessage.TYPE_TOUCHPAD_SCROLL:
+                return parseTouchpadScroll();
             case ControlMessage.TYPE_SET_VIDEO_BIT_RATE:
                 return parseSetVideoBitRate();
             case ControlMessage.TYPE_SET_AUDIO_ON_DEVICE:
@@ -203,6 +205,21 @@ public class ControlMessageReader {
         int height = dis.readUnsignedShort();
         int dpi = dis.readUnsignedShort();
         return ControlMessage.createResizeDisplayDpi(width, height, dpi);
+    }
+
+    private ControlMessage parseTouchpadScroll() throws IOException {
+        int action = dis.readUnsignedByte();
+        Position position = parsePosition();
+        float dx = dis.readFloat();
+        float dy = dis.readFloat();
+        long time = dis.readLong();
+        if (action > ControlMessage.TOUCHPAD_STOP) {
+            throw new ControlProtocolException("Unknown touchpad action: " + action);
+        }
+        if (Float.isNaN(dx) || Float.isInfinite(dx) || Float.isNaN(dy) || Float.isInfinite(dy)) {
+            throw new ControlProtocolException("Touchpad distance is not a number: " + dx + ", " + dy);
+        }
+        return ControlMessage.createTouchpadScroll(action, position, dx, dy, time);
     }
 
     private ControlMessage parseSetVideoBitRate() throws IOException {

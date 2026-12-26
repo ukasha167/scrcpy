@@ -492,6 +492,45 @@ public class ControlMessageReaderTest {
         Assert.assertEquals(-1, bis.read()); // EOS
     }
 
+    private static ControlMessage readTouchpadScroll(int action, float dx) throws IOException {
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        DataOutputStream dos = new DataOutputStream(bos);
+        dos.writeByte(ControlMessage.TYPE_TOUCHPAD_SCROLL);
+        dos.writeByte(action);
+        dos.writeInt(260);
+        dos.writeInt(1026);
+        dos.writeShort(1080);
+        dos.writeShort(1920);
+        dos.writeFloat(dx);
+        dos.writeFloat(12.25f);
+        dos.writeLong(0x102030405060L);
+        ByteArrayInputStream bis = new ByteArrayInputStream(bos.toByteArray());
+        ControlMessage event = new ControlMessageReader(bis).read();
+        Assert.assertEquals(-1, bis.read()); // EOS
+        return event;
+    }
+
+    @Test
+    public void testParseTouchpadScroll() throws IOException {
+        ControlMessage event = readTouchpadScroll(ControlMessage.TOUCHPAD_MOVE, -3.5f);
+        Assert.assertEquals(ControlMessage.TYPE_TOUCHPAD_SCROLL, event.getType());
+        Assert.assertEquals(ControlMessage.TOUCHPAD_MOVE, event.getAction());
+        Assert.assertEquals(260, event.getPosition().getPoint().getX());
+        Assert.assertEquals(1026, event.getPosition().getPoint().getY());
+        Assert.assertEquals(1080, event.getPosition().getScreenSize().getWidth());
+        Assert.assertEquals(1920, event.getPosition().getScreenSize().getHeight());
+        Assert.assertEquals(-3.5f, event.getHScroll(), 0f);
+        Assert.assertEquals(12.25f, event.getVScroll(), 0f);
+        Assert.assertEquals(0x102030405060L, event.getTime());
+    }
+
+    @Test
+    public void testParseBadTouchpadScroll() {
+        Assert.assertThrows(ControlProtocolException.class, () -> readTouchpadScroll(4, 0));
+        Assert.assertThrows(ControlProtocolException.class, () -> readTouchpadScroll(ControlMessage.TOUCHPAD_MOVE, Float.NaN));
+        Assert.assertThrows(ControlProtocolException.class, () -> readTouchpadScroll(ControlMessage.TOUCHPAD_MOVE, Float.POSITIVE_INFINITY));
+    }
+
     @Test
     public void testParseResizeDisplayDpi() throws IOException {
         ByteArrayOutputStream bos = new ByteArrayOutputStream();

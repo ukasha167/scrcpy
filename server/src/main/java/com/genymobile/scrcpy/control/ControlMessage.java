@@ -30,6 +30,9 @@ public final class ControlMessage {
     public static final int TYPE_CAMERA_ZOOM_OUT = 20;
     public static final int TYPE_RESIZE_DISPLAY = 21;
     public static final int TYPE_SCAN_FILE = 22;
+    // Not in upstream scrcpy: two fingers scroll on the client's touchpad. u8 action (one of TOUCHPAD_), position (where the pointer is),
+    // f32 dx, f32 dy (how far the content moves since the last message, in video pixels), u64 time (of the client's clock, in ms).
+    public static final int TYPE_TOUCHPAD_SCROLL = 121;
     // Not in upstream scrcpy: who plays the sound, for audio_switch=true. u8 1 for the device, 0 for the client. Then u16 n and n times
     // u32, the uids of apps that the device must not play even so.
     public static final int TYPE_SET_AUDIO_ON_DEVICE = 122;
@@ -43,6 +46,12 @@ public final class ControlMessage {
     public static final int TYPE_SET_CAPTURE_PAUSED = 126;
     // Not in upstream scrcpy: the client is still there. No payload.
     public static final int TYPE_HEARTBEAT = 127;
+
+    public static final int TOUCHPAD_BEGIN = 0;
+    public static final int TOUCHPAD_END = 1;
+    public static final int TOUCHPAD_MOVE = 2;
+    // The scroll does not count, or the fingers rest on the touchpad: what still moves has to stop.
+    public static final int TOUCHPAD_STOP = 3;
 
     public static final int PAUSE_VIDEO = 1;
     public static final int PAUSE_AUDIO = 1 << 1;
@@ -65,6 +74,7 @@ public final class ControlMessage {
     private Position position;
     private float hScroll;
     private float vScroll;
+    private long time;
     private int copyKey;
     private boolean paste;
     private int repeat;
@@ -208,6 +218,17 @@ public final class ControlMessage {
         return msg;
     }
 
+    public static ControlMessage createTouchpadScroll(int action, Position position, float dx, float dy, long time) {
+        ControlMessage msg = new ControlMessage();
+        msg.type = TYPE_TOUCHPAD_SCROLL;
+        msg.action = action;
+        msg.position = position;
+        msg.hScroll = dx;
+        msg.vScroll = dy;
+        msg.time = time;
+        return msg;
+    }
+
     public static ControlMessage createResizeDisplayDpi(int width, int height, int dpi) {
         ControlMessage msg = new ControlMessage();
         msg.type = TYPE_RESIZE_DISPLAY_DPI;
@@ -336,6 +357,10 @@ public final class ControlMessage {
 
     public int getHeight() {
         return height;
+    }
+
+    public long getTime() {
+        return time;
     }
 
     public int getDpi() {

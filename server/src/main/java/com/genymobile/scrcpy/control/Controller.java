@@ -107,6 +107,8 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
     private final AtomicReference<DisplayData> displayData = new AtomicReference<>();
     private final Object displayDataAvailable = new Object(); // condition variable
 
+    private final TouchpadScroll touchpadScroll = new TouchpadScroll();
+
     private long lastTouchDown;
     private final PointersState pointersState = new PointersState();
     private final MotionEvent.PointerProperties[] pointerProperties = new MotionEvent.PointerProperties[PointersState.MAX_POINTERS];
@@ -437,6 +439,11 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
                         injectScroll(msg.getPosition(), msg.getHScroll(), msg.getVScroll(), msg.getButtons());
                     }
                     return true;
+                case ControlMessage.TYPE_TOUCHPAD_SCROLL:
+                    if (supportsInputEvents) {
+                        scrollTouchpad(msg);
+                    }
+                    return true;
                 case ControlMessage.TYPE_BACK_OR_SCREEN_ON:
                     if (supportsInputEvents) {
                         pressBackOrTurnScreenOn(msg.getAction());
@@ -719,6 +726,16 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
         MotionEvent event = MotionEvent.obtain(lastTouchDown, now, MotionEvent.ACTION_SCROLL, 1, pointerProperties, pointerCoords, 0, buttons, 1f, 1f,
                 DEFAULT_DEVICE_ID, 0, InputDevice.SOURCE_MOUSE, 0);
         return Device.injectEvent(event, targetDisplayId, Device.INJECT_MODE_ASYNC);
+    }
+
+    private void scrollTouchpad(ControlMessage msg) {
+        Pair<Point, Integer> pair = getEventPointAndDisplayId(msg.getPosition());
+        if (pair != null) {
+            touchpadScroll.handle(msg.getAction(), pair.first, msg.getHScroll(), msg.getVScroll(), msg.getTime(), pair.second);
+        } else {
+            // The display has another size now
+            touchpadScroll.cancel();
+        }
     }
 
     /**
