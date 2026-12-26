@@ -76,6 +76,10 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
     // control_msg.h values of the pointerId field in inject_touch_event message
     private static final int POINTER_ID_MOUSE = -1;
 
+    // Not in upstream scrcpy: a bit in the buttons of a finger, which has none. The finger presses hard (force click), so Android opens the
+    // menu of a long press without the wait.
+    private static final int BUTTON_DEEP_PRESS = 1 << 31;
+
     // Interval between simulated user activity events
     private static final long KEEP_ACTIVE_INTERVAL_MS = 4000;
 
@@ -110,6 +114,8 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
     private final TouchpadTouch touchpadTouch = new TouchpadTouch();
 
     private long lastTouchDown;
+    // Stays until the finger is up: Android may join several moves into one event, which keeps the classification of the first
+    private boolean deepPress;
     private final PointersState pointersState = new PointersState();
     private final MotionEvent.PointerProperties[] pointerProperties = new MotionEvent.PointerProperties[PointersState.MAX_POINTERS];
     private final MotionEvent.PointerCoords[] pointerCoords = new MotionEvent.PointerCoords[PointersState.MAX_POINTERS];
@@ -628,9 +634,10 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
             // POINTER_ID_GENERIC_FINGER, POINTER_ID_VIRTUAL_FINGER or real touch from device
             pointerProperties[pointerIndex].toolType = MotionEvent.TOOL_TYPE_FINGER;
             source = InputDevice.SOURCE_TOUCHSCREEN;
+            deepPress = action == MotionEvent.ACTION_MOVE && (deepPress || (buttons & BUTTON_DEEP_PRESS) != 0);
             // Buttons must not be set for touch events
             buttons = 0;
-            pointer.setUp(action == MotionEvent.ACTION_UP);
+            pointer.setUp(action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL);
         }
 
         int pointerCount = pointersState.update(pointerProperties, pointerCoords);
@@ -701,6 +708,12 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
 
                 return true;
             }
+        }
+
+        if (deepPress && source == InputDevice.SOURCE_TOUCHSCREEN && Build.VERSION.SDK_INT >= AndroidVersions.API_34_ANDROID_14) {
+            MotionEvent deepEvent = MotionEvent.obtain(lastTouchDown, now, action, pointerCount, pointerProperties, pointerCoords, 0, 0, 1f, 1f,
+                    DEFAULT_DEVICE_ID, 0, source, targetDisplayId, 0, MotionEvent.CLASSIFICATION_DEEP_PRESS);
+            return deepEvent != null && Device.injectEvent(deepEvent, targetDisplayId, Device.INJECT_MODE_ASYNC);
         }
 
         MotionEvent event = MotionEvent.obtain(lastTouchDown, now, action, pointerCount, pointerProperties, pointerCoords, 0, buttons, 1f, 1f,
